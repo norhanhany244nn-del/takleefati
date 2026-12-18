@@ -730,6 +730,13 @@
         }
 
         function completeLoginFlow() {
+            // حفظ جلسة التبويبة الحالية حتى لا يُطلب تسجيل الدخول مجدداً عند إعادة التحميل (Refresh)
+            sessionStorage.setItem('takleefati_session', JSON.stringify({
+                role: currentRole,
+                email: currentUserEmail,
+                profile: currentUserProfile
+            }));
+
             document.getElementById('screen-login').classList.add('hidden');
             document.getElementById('app-header').classList.remove('hidden');
 
@@ -768,6 +775,9 @@
         }
 
         function logout() {
+            // مسح جلسة التبويبة الحالية عند تسجيل الخروج فقط
+            sessionStorage.removeItem('takleefati_session');
+
             document.getElementById('app-header').classList.add('hidden');
             document.getElementById('screen-student').classList.add('hidden');
             document.getElementById('screen-instructor').classList.add('hidden');
@@ -1120,6 +1130,21 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             updateInstructorTargetCourses();
+            // استعادة الجلسة الحالية تلقائياً عند إعادة تحميل الصفحة
+            const activeSession = sessionStorage.getItem('takleefati_session');
+            if (activeSession) {
+                try {
+                    const sessionData = JSON.parse(activeSession);
+                    if (sessionData && sessionData.role && sessionData.profile) {
+                        currentRole = sessionData.role;
+                        currentUserEmail = sessionData.email;
+                        currentUserProfile = sessionData.profile;
+                        completeLoginFlow();
+                    }
+                } catch (e) {
+                    sessionStorage.removeItem('takleefati_session');
+                }
+            }
             syncFromDatabase();
         });
     </script>
