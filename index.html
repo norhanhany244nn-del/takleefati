@@ -4,300 +4,447 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>نظام «تكليفاتي» لإدارة التكليفات الجامعية</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Google Font: Cairo & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Cairo', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#0E4D64',
+                        secondary: '#186A87',
+                        accent: '#D97706',
+                        lightBg: '#F0F7FA',
+                    }
+                }
+            }
+        }
+    </script>
     <style>
-        body {
-            font-family: 'Cairo', sans-serif;
-            background-color: #f0f4f8;
-            color: #1e293b;
-        }
-        .role-btn.active {
-            background-color: #0E4D64;
-            color: #ffffff;
-            border-color: #0E4D64;
-            box-shadow: 0 4px 12px rgba(14, 77, 100, 0.25);
-        }
-        .toast {
-            animation: slideIn 0.3s ease-out;
-        }
-        @keyframes slideIn {
-            from { transform: translateY(-20px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
+        body { font-family: 'Cairo', sans-serif; background-color: #f8fafc; }
+        .fade-in { animation: fadeIn 0.35s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col text-slate-800">
 
-    <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-5 left-5 z-50 flex flex-col gap-2"></div>
+    <!-- Toast Notification Banner -->
+    <div id="toast-container" class="fixed top-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
 
-    <!-- =================================================================== -->
-    <!-- 1. LOGIN SCREEN                                                     -->
-    <!-- =================================================================== -->
-    <div id="login-screen" class="flex-1 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 sm:p-8 border border-slate-200">
-            <div class="text-center mb-6">
-                <div class="w-16 h-16 bg-[#0E4D64] text-white rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl shadow-md">
-                    📚
+    <!-- Top Navigation Bar (Hidden on Login Screen) -->
+    <header id="app-header" class="hidden bg-primary text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-amber-400 text-xl font-bold">
+                    <i class="fa-solid fa-graduation-cap"></i>
                 </div>
-                <h1 class="text-2xl font-black text-[#0E4D64]">نظام «تكليفاتي»</h1>
-                <p class="text-sm text-slate-500 mt-1">إدارة التكليفات الجامعية — قسم تكنولوجيا التعليم</p>
-            </div>
-
-            <!-- Role Selection -->
-            <div class="mb-5">
-                <label class="block text-sm font-bold text-slate-700 mb-2">اختر صفتك للدخول:</label>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" onclick="selectRole('student')" id="role-student" class="role-btn active py-2.5 px-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold transition">
-                        🎓 طالب
-                    </button>
-                    <button type="button" onclick="selectRole('instructor')" id="role-instructor" class="role-btn py-2.5 px-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-                        👨‍🏫 دكتور
-                    </button>
-                    <button type="button" onclick="selectRole('admin')" id="role-admin" class="role-btn py-2.5 px-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50 transition">
-                        🏛️ إدارة القسم
-                    </button>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold tracking-wide">نظام «تكليفاتي»</h1>
+                    <p class="text-xs text-cyan-100">قسم تكنولوجيا التعليم - كلية التربية النوعية</p>
                 </div>
             </div>
 
-            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">البريد الجامعي (الإيميل)</label>
-                    <input type="email" id="login-email" required placeholder="name@edu.asu.edu.eg"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-[#0E4D64] focus:ring-2 focus:ring-[#0E4D64]/20 outline-none text-left" dir="ltr">
+            <!-- Current Role Badge -->
+            <div id="current-role-badge" class="flex items-center gap-2 bg-white/15 px-4 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-300 border border-white/10">
+                <i class="fa-solid fa-user-shield"></i>
+                <span id="role-badge-text">لوحة الطالب</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-white/10 hover:bg-white/20 transition" title="الإشعارات">
+                    <i class="fa-solid fa-bell"></i>
+                    <span id="notif-badge" class="absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">1</span>
+                </button>
+                <button onclick="logout()" class="px-3 py-2 rounded-xl bg-rose-500/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket"></i> خروج
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Notifications Dropdown Panel -->
+    <div id="notif-panel" class="hidden fixed top-16 left-4 sm:left-10 z-50 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden fade-in">
+        <div class="bg-primary text-white px-4 py-3 flex justify-between items-center">
+            <span class="font-bold text-sm"><i class="fa-solid fa-bell text-amber-400 ml-1"></i> الإشعارات والتنبيهات</span>
+            <button onclick="toggleNotifications()" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 p-2"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: LOGIN SCREEN                                                -->
+    <!-- ===================================================================== -->
+    <main id="screen-login" class="flex-1 flex items-center justify-center p-4 sm:p-6 fade-in">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-200 overflow-hidden">
+            <div class="bg-primary text-white p-6 text-center">
+                <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white/15 flex items-center justify-center text-amber-400 text-2xl">
+                    <i class="fa-solid fa-graduation-cap"></i>
                 </div>
+                <h2 class="text-2xl font-extrabold">تسجيل الدخول إلى «تكليفاتي»</h2>
+                <p class="text-xs text-cyan-100 mt-1">منصة متابعة التكليفات والتقييم الجامعي</p>
+            </div>
+
+            <form onsubmit="handleLogin(event)" class="p-6 space-y-4">
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">كلمة المرور</label>
-                    <input type="password" id="login-password" required placeholder="••••••••"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-[#0E4D64] focus:ring-2 focus:ring-[#0E4D64]/20 outline-none text-left" dir="ltr">
+                    <label class="block text-xs font-extrabold text-slate-700 mb-2">اختر صفة المستخدم</label>
+                    <div class="grid grid-cols-3 gap-2">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="role" value="student" checked onchange="updateLoginPlaceholder('student')" class="peer sr-only">
+                            <div class="py-2.5 px-2 text-center rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-primary peer-checked:text-white peer-checked:border-primary transition">
+                                <i class="fa-solid fa-user-graduate block text-base mb-1"></i> طالب
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="role" value="instructor" onchange="updateLoginPlaceholder('instructor')" class="peer sr-only">
+                            <div class="py-2.5 px-2 text-center rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-primary peer-checked:text-white peer-checked:border-primary transition">
+                                <i class="fa-solid fa-chalkboard-user block text-base mb-1"></i> دكتور
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="role" value="admin" onchange="updateLoginPlaceholder('admin')" class="peer sr-only">
+                            <div class="py-2.5 px-2 text-center rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-primary peer-checked:text-white peer-checked:border-primary transition">
+                                <i class="fa-solid fa-building-columns block text-base mb-1"></i> إدارة القسم
+                            </div>
+                        </label>
+                    </div>
                 </div>
-                <button type="submit" class="w-full bg-[#0E4D64] hover:bg-[#186A87] text-white font-extrabold py-3 rounded-xl shadow-md transition">
-                    تسجيل الدخول
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">البريد الجامعي</label>
+                    <input type="email" id="login-email" required placeholder="أدخل البريد الجامعي للطالب..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-primary hover:bg-secondary text-white font-extrabold rounded-xl text-sm shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> تسجيل الدخول
                 </button>
             </form>
+        </div>
+    </main>
 
-            <div class="mt-5 p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed">
-                <strong>تنبيه أمان:</strong> يتم حفظ كلمة المرور عند أول تسجيل لكل إيميل، ولا يُسمح بالدخول مرة أخرى إلا بنفس كلمة المرور أو استخدام نفس الإيميل بصفة مختلفة.
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: STUDENT DASHBOARD                                           -->
+    <!-- ===================================================================== -->
+    <section id="screen-student" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 id="student-welcome-name" class="text-xl sm:text-2xl font-extrabold text-primary">أهلاً بك، طالب تكليفاتي</h2>
+                    <span id="student-academic-year-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">العام الدراسي: 2026/2027</span>
+                </div>
+                <p id="student-welcome-meta" class="text-xs sm:text-sm text-slate-500">المستوى الثالث • قسم تكنولوجيا التعليم</p>
+                <div id="student-enrolled-badges" class="flex flex-wrap gap-1.5 pt-1"></div>
             </div>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="bg-amber-50 border border-amber-200 px-4 py-2.5 rounded-2xl text-center">
+                    <span id="stat-pending" class="block text-xl font-extrabold text-amber-700">0</span>
+                    <span class="text-[11px] font-bold text-amber-800">قيد التسليم</span>
+                </div>
+                <div class="bg-emerald-50 border border-emerald-200 px-4 py-2.5 rounded-2xl text-center">
+                    <span id="stat-submitted" class="block text-xl font-extrabold text-emerald-700">0</span>
+                    <span class="text-[11px] font-bold text-emerald-800">تم تسليمه</span>
+                </div>
+                <button onclick="openOnboardingModal('student', true)" class="px-4 py-3 bg-lightBg hover:bg-cyan-100 text-primary border border-cyan-200 font-extrabold rounded-2xl text-xs transition flex items-center gap-2">
+                    <i class="fa-solid fa-calendar-plus"></i> تحديث السنة والمقررات
+                </button>
+            </div>
+        </div>
+
+        <div id="student-assignments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: INSTRUCTOR DASHBOARD                                        -->
+    <!-- ===================================================================== -->
+    <section id="screen-instructor" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 id="instructor-welcome-name" class="text-xl sm:text-2xl font-extrabold text-primary">أهلاً بك، عضو هيئة التدريس</h2>
+                <p id="instructor-welcome-meta" class="text-xs sm:text-sm text-slate-500 mt-1">قسم تكنولوجيا التعليم • جامعة عين شمس</p>
+            </div>
+            <button onclick="openModal('modal-new-assignment')" class="px-5 py-3 bg-primary hover:bg-secondary text-white font-extrabold rounded-2xl text-xs sm:text-sm shadow-md transition flex items-center gap-2 self-start sm:self-auto">
+                <i class="fa-solid fa-plus-circle text-amber-300"></i> نشر تكليف جديد
+            </button>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-extrabold text-slate-800 text-base"><i class="fa-solid fa-list-check text-primary ml-2"></i> متابعة التكليفات وتسليمات الطلاب</h3>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-right border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 text-slate-600 text-xs border-b border-slate-200">
+                            <th class="py-3.5 px-4 font-extrabold">الطالب</th>
+                            <th class="py-3.5 px-4 font-extrabold">التكليف والمقرر</th>
+                            <th class="py-3.5 px-4 font-extrabold">الملف المرفوع</th>
+                            <th class="py-3.5 px-4 font-extrabold">الحالة</th>
+                            <th class="py-3.5 px-4 font-extrabold">الدرجة</th>
+                            <th class="py-3.5 px-4 font-extrabold text-center">إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody id="instructor-submissions-body" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 4: DEPARTMENT ADMIN REPORTS                                    -->
+    <!-- ===================================================================== -->
+    <section id="screen-admin" class="hidden max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 fade-in">
+        <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h2 id="admin-welcome-name" class="text-xl sm:text-2xl font-extrabold text-primary"><i class="fa-solid fa-chart-line text-amber-500 ml-2"></i> لوحة تقارير إدارة القسم</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">مؤشرات الالتزام بالتسليم ورصد الطلاب المتعثرين عبر المقررات</p>
+            </div>
+            <button onclick="exportReport()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-2xl text-xs sm:text-sm shadow-md transition flex items-center gap-2 self-start sm:self-auto">
+                <i class="fa-solid fa-file-export"></i> تصدير التقرير (PDF)
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-500">نسبة الالتزام الإجمالية</span>
+                <span class="block text-2xl font-extrabold text-primary mt-1">84%</span>
+                <div class="w-full bg-slate-100 h-2.5 rounded-full mt-3 overflow-hidden">
+                    <div class="bg-primary h-full rounded-full" style="width: 84%"></div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-500">المقررات النشطة</span>
+                <span class="block text-2xl font-extrabold text-secondary mt-1">6 مقررات</span>
+                <span class="text-xs text-slate-400 mt-2 block">المستويات الأول حتى الرابع</span>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+                <span class="text-xs font-bold text-slate-500">طلاب متعثرون (تأخر متكرر)</span>
+                <span class="block text-2xl font-extrabold text-rose-600 mt-1">2 طلاب</span>
+                <span class="text-xs text-rose-500 mt-2 block">يحتاجون متابعة إرشادية</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: FIRST-TIME PROFILE / YEAR & COURSES ONBOARDING                 -->
+    <!-- ===================================================================== -->
+    <div id="modal-onboarding" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="bg-primary text-white px-6 py-4 flex justify-between items-center">
+                <h3 id="onboarding-title" class="font-extrabold text-base"><i class="fa-solid fa-id-card text-amber-400 ml-2"></i> إكمال البيانات الأساسية</h3>
+                <button onclick="closeModal('modal-onboarding')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form onsubmit="saveFirstTimeProfile(event)" class="p-6 space-y-4 overflow-y-auto">
+                <div>
+                    <label id="onboard-label-1" class="block text-xs font-bold text-slate-700 mb-1">الاسم بالكامل</label>
+                    <input type="text" id="onboard-input-1" required class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                </div>
+
+                <div id="onboard-level-year-row" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div id="onboard-level-group">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المستوى الدراسي</label>
+                        <select id="onboard-select-level" onchange="renderDynamicCoursesCheckboxes()" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm bg-white">
+                            <option value="المستوى الأول">المستوى الأول</option>
+                            <option value="المستوى الثاني">المستوى الثاني</option>
+                            <option value="المستوى الثالث" selected>المستوى الثالث</option>
+                            <option value="المستوى الرابع">المستوى الرابع</option>
+                        </select>
+                    </div>
+                    <div id="onboard-year-group">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">العام الدراسي</label>
+                        <select id="onboard-select-year" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm bg-white">
+                            <option value="2026/2027" selected>2026/2027</option>
+                            <option value="2027/2028">2027/2028</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="onboard-group-3">
+                    <label id="onboard-label-3" class="block text-xs font-bold text-slate-700 mb-1">رقم الجلوس</label>
+                    <input type="text" id="onboard-input-3" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                </div>
+
+                <div id="onboard-courses-group">
+                    <label id="onboard-courses-label" class="block text-xs font-bold text-slate-700 mb-2">اختر المقررات الدراسية:</label>
+                    <div id="dynamic-courses-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-bold text-slate-700 bg-slate-50 p-3 rounded-2xl border border-slate-200 max-h-48 overflow-y-auto"></div>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-primary hover:bg-secondary text-white font-extrabold rounded-xl text-sm shadow-md transition">
+                    <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ البيانات والمتابعة
+                </button>
+            </form>
         </div>
     </div>
 
-    <!-- =================================================================== -->
-    <!-- 2. MAIN APP LAYOUT (SHOWN AFTER LOGIN)                              -->
-    <!-- =================================================================== -->
-    <div id="app-container" class="hidden flex-1 flex flex-col">
-        <!-- Navbar -->
-        <header class="bg-[#0E4D64] text-white shadow-md sticky top-0 z-30">
-            <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                    <span class="text-2xl">📚</span>
-                    <div>
-                        <h1 class="font-black text-lg leading-tight">نظام «تكليفاتي»</h1>
-                        <p id="header-user-info" class="text-xs text-sky-100 font-semibold"></p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button onclick="openNotificationsModal()" class="relative bg-white/10 hover:bg-white/20 p-2 rounded-xl transition" title="الإشعارات">
-                        🔔
-                        <span id="notif-badge" class="hidden absolute -top-1 -right-1 bg-amber-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center">0</span>
-                    </button>
-                    <button onclick="handleLogout()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl transition">
-                        خروج
-                    </button>
-                </div>
+    <!-- ===================================================================== -->
+    <!-- MODAL: STUDENT SUBMIT ASSIGNMENT                                      -->
+    <!-- ===================================================================== -->
+    <div id="modal-submit" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden fade-in">
+            <div class="bg-primary text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-extrabold text-base"><i class="fa-solid fa-upload text-amber-400 ml-2"></i> تسليم ملف التكليف</h3>
+                <button onclick="closeModal('modal-submit')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-        </header>
-
-        <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
-            <!-- STUDENT VIEW -->
-            <section id="student-view" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-black text-[#0E4D64]">لوحة الطالب — التكليفات المطلوبة</h2>
-                        <p class="text-sm text-slate-500 mt-1">تابع مواعيد التسليم عبر العداد التنازلي وارفَع ملفاتك إلكترونياً</p>
-                    </div>
-                    <div class="flex gap-2">
-                        <span class="bg-sky-50 text-[#0E4D64] text-xs font-bold px-3 py-1.5 rounded-lg border border-sky-200">المستوى الثالث</span>
-                        <span class="bg-amber-50 text-amber-800 text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-200">2026 / 2027</span>
-                    </div>
-                </div>
-                <div id="student-assignments-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-            </section>
-
-            <!-- INSTRUCTOR VIEW -->
-            <section id="instructor-view" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-black text-[#0E4D64]">لوحة عضو هيئة التدريس</h2>
-                        <p class="text-sm text-slate-500 mt-1">نشر التكليفات الجديدة، مراجعة ملفات الطلاب، ورصد الدرجات والتغذية الراجعة</p>
-                    </div>
-                    <button onclick="openCreateAssignmentModal()" class="bg-[#D97706] hover:bg-amber-700 text-white font-bold px-5 py-2.5 rounded-xl shadow transition text-sm">
-                        + نشر تكليف جديد
-                    </button>
-                </div>
-
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-4 border-b border-slate-100 bg-slate-50 font-bold text-[#0E4D64]">
-                        جدول متابعة التسليمات والتصحيح
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm text-right">
-                            <thead class="bg-[#0E4D64] text-white text-xs">
-                                <tr>
-                                    <th class="p-3">التكليف والمقرر</th>
-                                    <th class="p-3">الطالب</th>
-                                    <th class="p-3 text-center">الحالة</th>
-                                    <th class="p-3">الملف المرفوع</th>
-                                    <th class="p-3 text-center">الدرجة</th>
-                                    <th class="p-3 text-center">إجراء</th>
-                                </tr>
-                            </thead>
-                            <tbody id="instructor-table-body" class="divide-y divide-slate-200"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ADMIN VIEW -->
-            <section id="admin-view" class="hidden space-y-6">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-xl font-black text-[#0E4D64]">لوحة إدارة القسم (المستوى الاستراتيجي)</h2>
-                        <p class="text-sm text-slate-500 mt-1">مؤشرات الأداء الفورية لنسب الالتزام بالتسليم ورصد الطلاب المتعثرين</p>
-                    </div>
-                    <button onclick="window.print()" class="bg-[#0E4D64] hover:bg-[#186A87] text-white font-bold px-5 py-2.5 rounded-xl shadow transition text-sm">
-                        🖨️ تصدير التقرير PDF
-                    </button>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-center">
-                        <p class="text-xs font-bold text-slate-500">إجمالي التكليفات</p>
-                        <p id="stat-total" class="text-3xl font-black text-[#0E4D64] mt-1">0</p>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-center">
-                        <p class="text-xs font-bold text-slate-500">تم التسليم / التصحيح</p>
-                        <p id="stat-submitted" class="text-3xl font-black text-emerald-600 mt-1">0</p>
-                    </div>
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm text-center">
-                        <p class="text-xs font-bold text-slate-500">نسبة الالتزام العامة</p>
-                        <p id="stat-rate" class="text-3xl font-black text-[#D97706] mt-1">0%</p>
-                    </div>
-                </div>
-            </section>
-        </main>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- MODALS                                                              -->
-    <!-- =================================================================== -->
-    <!-- 1. Submit Assignment Modal (Student) -->
-    <div id="modal-submit" class="hidden fixed inset-0 bg-slate-900/50 z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <h3 class="text-lg font-black text-[#0E4D64] mb-1">رفع وتسليم التكليف</h3>
-            <p id="submit-modal-title" class="text-sm text-slate-500 mb-4"></p>
-            <form onsubmit="submitAssignmentFile(event)" class="space-y-4">
+            <form onsubmit="submitAssignmentFile(event)" class="p-6 space-y-4">
                 <input type="hidden" id="submit-assign-id">
+                <span id="submit-course-badge" class="inline-block px-3 py-1 rounded-lg bg-lightBg text-primary text-xs font-extrabold"></span>
+                <h4 id="submit-assign-title" class="font-extrabold text-slate-800 text-base"></h4>
+                <p id="submit-assign-desc" class="text-xs text-slate-500 leading-relaxed"></p>
+
+                <label class="block border-2 border-dashed border-slate-300 hover:border-primary rounded-2xl p-5 text-center cursor-pointer transition bg-slate-50">
+                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-primary mb-2"></i>
+                    <span id="selected-file-name" class="block text-xs font-bold text-slate-700">اضغط هنا لاختيار الملف من جهازك</span>
+                    <input type="file" id="file-upload-input" onchange="updateFileName(this)" class="hidden">
+                </label>
+
                 <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">اختر ملف التكليف (PDF / Word)</label>
-                    <input type="file" id="submit-file-input" required class="w-full text-sm border border-slate-300 rounded-xl p-2 bg-slate-50">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات للطالب (اختياري)</label>
+                    <textarea id="student-note" rows="2" placeholder="اكتب أي ملاحظة مرفقة مع تسليمك..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-xs"></textarea>
                 </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">ملاحظاتك للدكتور (اختياري)</label>
-                    <textarea id="submit-note-input" rows="2" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none focus:border-[#0E4D64]"></textarea>
-                </div>
-                <div class="flex gap-2 justify-end">
-                    <button type="button" onclick="closeModal('modal-submit')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#0E4D64] text-white font-bold text-sm hover:bg-[#186A87]">تأكيد الرفع</button>
-                </div>
+
+                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-sm shadow-md transition">
+                    تأكيد رفع التسليم
+                </button>
             </form>
         </div>
     </div>
 
-    <!-- 2. Grade Assignment Modal (Instructor) -->
-    <div id="modal-grade" class="hidden fixed inset-0 bg-slate-900/50 z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <h3 class="text-lg font-black text-[#0E4D64] mb-1">تصحيح ورصد الدرجة</h3>
-            <p id="grade-modal-title" class="text-sm text-slate-500 mb-4"></p>
-            <form onsubmit="saveGrade(event)" class="space-y-4">
-                <input type="hidden" id="grade-assign-id">
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">الدرجة المستحقة <span id="grade-max-label" class="text-xs text-slate-500"></span></label>
-                    <input type="number" step="0.5" min="0" id="grade-score-input" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none focus:border-[#0E4D64]">
+    <!-- ===================================================================== -->
+    <!-- MODAL: INSTRUCTOR CREATE NEW ASSIGNMENT                               -->
+    <!-- ===================================================================== -->
+    <div id="modal-new-assignment" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden fade-in">
+            <div class="bg-primary text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-extrabold text-base"><i class="fa-solid fa-plus-circle text-amber-400 ml-2"></i> نشر تكليف جديد للطلاب</h3>
+                <button onclick="closeModal('modal-new-assignment')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="createNewAssignment(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المستوى المستهدف</label>
+                        <select id="new-assign-level" onchange="updateInstructorTargetCourses()" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm bg-white">
+                            <option value="المستوى الأول">المستوى الأول</option>
+                            <option value="المستوى الثاني">المستوى الثاني</option>
+                            <option value="المستوى الثالث" selected>المستوى الثالث</option>
+                            <option value="المستوى الرابع">المستوى الرابع</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المقرر الدراسي</label>
+                        <select id="new-assign-course" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm bg-white"></select>
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-sm font-bold text-slate-700 mb-1">التغذية الراجعة (ملاحظات للطالب)</label>
-                    <textarea id="grade-feedback-input" rows="3" required placeholder="أحسنت، عمل منظم وممتاز..." class="w-full border border-slate-300 rounded-xl p-2.5 text-sm outline-none focus:border-[#0E4D64]"></textarea>
-                </div>
-                <div class="flex gap-2 justify-end">
-                    <button type="button" onclick="closeModal('modal-grade')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-sm hover:bg-emerald-700">حفظ وإرسال للطالب</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
-    <!-- 3. Create Assignment Modal (Instructor) -->
-    <div id="modal-create" class="hidden fixed inset-0 bg-slate-900/50 z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <h3 class="text-lg font-black text-[#0E4D64] mb-4">نشر تكليف جديد</h3>
-            <form onsubmit="createAssignment(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">المقرر الدراسي</label>
-                    <input type="text" id="create-course" required value="تحليل وتصميم نظم المعلومات" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
-                </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">عنوان التكليف</label>
-                    <input type="text" id="create-title" required placeholder="مثال: تصميم مخطط ERD" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+                    <input type="text" id="new-assign-title" required placeholder="مثال: تصميم مخطط ERD لقاعدة البيانات" class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
                 </div>
+
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">وصف وتعليمات التكليف</label>
-                    <textarea id="create-desc" rows="2" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm"></textarea>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">تفاصيل ومطلوب التكليف</label>
+                    <textarea id="new-assign-desc" rows="3" required placeholder="اكتب التعليمات المطلوبة من الطلاب..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm"></textarea>
                 </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">الدرجة العظمى</label>
-                        <input type="number" id="create-max" value="10" min="1" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">المهلة المتاحة (بالأيام)</label>
+                        <input type="number" id="new-assign-days" min="1" max="60" value="5" required class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">المهلة (بالأيام)</label>
-                        <input type="number" id="create-days" value="5" min="1" required class="w-full border border-slate-300 rounded-xl p-2.5 text-sm">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">الدرجة العظمى</label>
+                        <input type="number" id="new-assign-max" min="1" max="100" value="10" required class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
                     </div>
                 </div>
-                <div class="flex gap-2 justify-end pt-2">
-                    <button type="button" onclick="closeModal('modal-create')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#D97706] text-white font-bold text-sm hover:bg-amber-700">نشر التكليف</button>
-                </div>
+
+                <button type="submit" class="w-full py-3 bg-primary hover:bg-secondary text-white font-extrabold rounded-xl text-sm shadow-md transition">
+                    نشر التكليف وإرسال التنبيهات
+                </button>
             </form>
         </div>
     </div>
 
-    <!-- 4. Notifications Modal -->
-    <div id="modal-notifs" class="hidden fixed inset-0 bg-slate-900/50 z-40 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-black text-[#0E4D64]">الإشعارات والتنبيهات</h3>
-                <button onclick="closeModal('modal-notifs')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+    <!-- ===================================================================== -->
+    <!-- MODAL: INSTRUCTOR GRADE SUBMISSION                                    -->
+    <!-- ===================================================================== -->
+    <div id="modal-grade" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden fade-in">
+            <div class="bg-primary text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-extrabold text-base"><i class="fa-solid fa-check-double text-amber-400 ml-2"></i> تصحيح ورصد الدرجة</h3>
+                <button onclick="closeModal('modal-grade')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div id="notifs-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+            <form onsubmit="saveGrade(event)" class="p-6 space-y-4">
+                <input type="hidden" id="grade-assign-id">
+                <div class="bg-lightBg p-3 rounded-xl border border-cyan-100">
+                    <p id="grade-student-name" class="font-extrabold text-primary text-sm"></p>
+                    <p id="grade-file-info" class="text-xs text-slate-600 mt-1"></p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">الدرجة المستحقة (من <span id="grade-max-score">10</span>)</label>
+                    <input type="number" step="0.5" min="0" id="grade-score-input" required class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm font-bold">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">ملاحظات والتغذية الراجعة للطالب</label>
+                    <textarea id="grade-feedback-input" rows="3" required placeholder="اكتب ملاحظاتك على تسليم الطالب..." class="w-full p-3 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-sm shadow-md transition">
+                    حفظ الدرجة وإرسالها للطالب
+                </button>
+            </form>
         </div>
     </div>
 
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+        نظام «تكليفاتي» لإدارة التكليفات الجامعية • فريق عمل الفرقة الثالثة تكنولوجيا التعليم • إشراف: د. محمد مسعد جاد علي
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION LOGIC (ORIGINAL DESIGN + REAL-TIME SYNC + SESSION KEEP)   -->
+    <!-- ===================================================================== -->
     <script>
-        // Default Mock Data (Persisted automatically in localStorage)
-        const DEFAULT_ASSIGNMENTS = [
+        const API_URL = 'api.php';
+
+        let currentRole = 'student';
+        let currentUserEmail = '';
+        let currentUserPassword = '';
+        let currentUserProfile = null;
+        let savedProfiles = JSON.parse(localStorage.getItem('takleefati_profiles') || '{}');
+
+        const levelCoursesCatalog = {
+            'المستوى الأول': ['مقدمة في تكنولوجيا التعليم', 'أساسيات الحاسب الآلي', 'مبادئ التصميم التعليمي'],
+            'المستوى الثاني': ['إنتاج الوسائط التعليمية المتعددة', 'تصميم المواقع التعليمية', 'علم النفس التربوي'],
+            'المستوى الثالث': ['تحليل وتصميم نظم المعلومات', 'قواعد البيانات التعليمية', 'تصميم وإنتاج البرمجيات التعليمية'],
+            'المستوى الرابع': ['إدارة المشروعات التعليمية الإلكترونية', 'الذكاء الاصطناعي في التعليم', 'نظم إدارة التعلم (LMS)']
+        };
+
+        let assignments = [
             {
                 id: 1,
                 level: 'المستوى الثالث',
                 course: 'تحليل وتصميم نظم المعلومات',
-                title: 'مخطط تدفق البيانات (DFD Level 1)',
-                desc: 'رسم مخطط DFD كامل يوضح العمليات ومخازن البيانات الأساسية للنظام.',
+                title: 'التكليف الأول: مخطط حالات الاستخدام (Use Case)',
+                desc: 'إعداد مخطط حالات الاستخدام ومخطط السياق العام (DFD Level 0) لنظام إدارة التكليفات.',
                 daysLeft: 3,
                 maxScore: 10,
                 status: 'pending',
                 studentName: 'نورهان هاني سعيد فرج',
                 fileName: '',
+                fileUrl: '',
                 score: null,
                 feedback: ''
             },
@@ -305,334 +452,708 @@
                 id: 2,
                 level: 'المستوى الثالث',
                 course: 'قواعد البيانات التعليمية',
-                title: 'تصميم قاعدة البيانات (ERD & SQL)',
-                desc: 'إنشاء 8 جداول مترابطة وتحديد المفاتيح الأساسية والأجنبية.',
-                daysLeft: 6,
-                maxScore: 15,
-                status: 'pending',
-                studentName: 'نورهان هاني سعيد فرج',
-                fileName: '',
+                title: 'التكليف الثاني: تصميم قاعدة البيانات (ERD & SQL)',
+                desc: 'بناء مخطط الكيانات والعلاقات وجداول MySQL وفق معايير التسوية الثالثة.',
+                daysLeft: 5,
+                maxScore: 10,
+                status: 'submitted',
+                studentName: 'عبد الرحمن عاطف عبد الغني فرغلي',
+                fileName: 'Takleefati_ERD_SQL.pdf',
+                fileUrl: '',
                 score: null,
                 feedback: ''
             }
         ];
 
-        let currentRole = 'student';
-        let currentUserEmail = '';
-        let currentUserProfile = null;
-        let assignments = JSON.parse(localStorage.getItem('takleefati_assignments')) || DEFAULT_ASSIGNMENTS;
-        let notifications = JSON.parse(localStorage.getItem('takleefati_notifications')) || [
+        let notifications = [
             { text: 'مرحباً بك في نظام «تكليفاتي» لإدارة التكليفات الجامعية.', time: 'الآن' }
         ];
-        let usersDB = JSON.parse(localStorage.getItem('takleefati_users')) || {};
 
-        function persistLocalState() {
+        // حفظ ومزامنة البيانات محلياً بين جميع التبويبات المفتوحة
+        function saveSharedState() {
             localStorage.setItem('takleefati_assignments', JSON.stringify(assignments));
             localStorage.setItem('takleefati_notifications', JSON.stringify(notifications));
-            localStorage.setItem('takleefati_users', JSON.stringify(usersDB));
         }
 
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const colors = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-[#0E4D64]';
-            const el = document.createElement('div');
-            el.className = `toast ${colors} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-bold`;
-            el.textContent = msg;
-            container.appendChild(el);
-            setTimeout(() => el.remove(), 3500);
+        function loadSharedState() {
+            const savedAssignments = localStorage.getItem('takleefati_assignments');
+            const savedNotifications = localStorage.getItem('takleefati_notifications');
+            if (savedAssignments) assignments = JSON.parse(savedAssignments);
+            if (savedNotifications) notifications = JSON.parse(savedNotifications);
         }
 
-        function selectRole(role) {
-            currentRole = role;
-            document.querySelectorAll('.role-btn').forEach(btn => btn.classList.remove('active'));
-            document.getElementById(`role-${role}`).classList.add('active');
-        }
-
-        function handleLogin(e) {
-            e.preventDefault();
-            const email = document.getElementById('login-email').value.trim().toLowerCase();
-            const password = document.getElementById('login-password').value;
-
-            if (!email || !password) {
-                showToast('يرجى إدخال البريد الجامعي وكلمة المرور.', 'error');
-                return;
-            }
-
-            if (usersDB[email]) {
-                if (usersDB[email].role !== currentRole) {
-                    showToast(`هذا البريد مسجل مسبقاً بصفة أخرى! لا يمكن استخدامه كـ ${roleLabel(currentRole)}.`, 'error');
-                    return;
-                }
-                if (usersDB[email].password !== password) {
-                    showToast('كلمة المرور غير صحيحة! يرجى إدخال كلمة المرور المسجلة أول مرة.', 'error');
-                    return;
-                }
-            } else {
-                usersDB[email] = { role: currentRole, password: password, name: email.split('@')[0] };
-                persistLocalState();
-                showToast('تم تسجيل حسابك وحفظ كلمة المرور بنجاح!', 'success');
-            }
-
-            currentUserEmail = email;
-            currentUserProfile = usersDB[email];
-
+        // حفظ جلسة التبويبة الحالية حتى لا يخرج المستخدم عند عمل Refresh
+        function saveTabSession() {
             sessionStorage.setItem('takleefati_session', JSON.stringify({
                 role: currentRole,
                 email: currentUserEmail,
                 profile: currentUserProfile
             }));
-
-            completeLoginFlow();
         }
 
-        function roleLabel(role) {
-            return role === 'student' ? 'طالب' : role === 'instructor' ? 'عضو هيئة تدريس' : 'إدارة القسم';
+        function restoreTabSession() {
+            const raw = sessionStorage.getItem('takleefati_session');
+            if (!raw) return false;
+            try {
+                const sess = JSON.parse(raw);
+                if (sess && sess.role && sess.email && sess.profile) {
+                    currentRole = sess.role;
+                    currentUserEmail = sess.email;
+                    currentUserProfile = sess.profile;
+                    completeLoginFlow();
+                    return true;
+                }
+            } catch (err) {
+                return false;
+            }
+            return false;
+        }
+
+        // الاستماع لأي تعديل يحدث في تبويبة أخرى (طالب / دكتور / إدارة قسم) وتحديث الشاشة فوراً
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'takleefati_assignments' || e.key === 'takleefati_notifications') {
+                loadSharedState();
+                renderAll();
+            }
+        });
+
+        window.addEventListener('focus', () => {
+            loadSharedState();
+            renderAll();
+        });
+
+        // Sync Live Data from MySQL Database via api.php (with reliable localStorage fallback)
+        async function syncFromDatabase() {
+            try {
+                const res = await fetch(`${API_URL}?action=get_state`);
+                if (!res.ok) throw new Error('API unavailable');
+                const data = await res.json();
+                if (data.status === 'success') {
+                    assignments = data.assignments;
+                    if (data.notifications && data.notifications.length > 0) {
+                        notifications = data.notifications;
+                    }
+                    saveSharedState();
+                    renderAll();
+                }
+            } catch (err) {
+                loadSharedState();
+                renderAll();
+            }
+        }
+
+        // Handle Login Form Submission
+        async function handleLogin(e) {
+            e.preventDefault();
+            const role = document.querySelector('input[name="role"]:checked').value;
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const password = document.getElementById('login-password').value.trim();
+
+            if (!email || !password) {
+                showToast('يرجى إدخال البريد الجامعي وكلمة المرور يدوياً', 'warning');
+                return;
+            }
+
+            const allRoles = ['student', 'instructor', 'admin'];
+            const roleLabels = {
+                student: 'طالب',
+                instructor: 'عضو هيئة تدريس',
+                admin: 'إدارة القسم'
+            };
+
+            const conflictingLocalRole = allRoles.find(r => r !== role && savedProfiles[`${r}_${email}`]);
+            if (conflictingLocalRole) {
+                showToast(`هذا البريد مسجل مسبقاً كـ (${roleLabels[conflictingLocalRole]}) ولا يمكن استخدامه كـ (${roleLabels[role]}).`, 'warning');
+                return;
+            }
+
+            currentRole = role;
+            currentUserEmail = email;
+            currentUserPassword = password;
+
+            await syncFromDatabase();
+
+            try {
+                const res = await fetch(`${API_URL}?action=check_profile`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ role, email, password })
+                });
+                if (!res.ok) throw new Error('API unavailable');
+                const dbCheck = await res.json();
+
+                if (dbCheck.status === 'role_mismatch') {
+                    const existingRoleLabel = roleLabels[dbCheck.existing_role] || dbCheck.existing_role;
+                    showToast(`هذا البريد مسجل مسبقاً في قاعدة البيانات كـ (${existingRoleLabel}) ولا يمكن تسجيل الدخول به كـ (${roleLabels[role]}).`, 'warning');
+                    return;
+                }
+
+                if (dbCheck.status === 'wrong_password') {
+                    showToast('كلمة المرور غير صحيحة! يرجى المحاولة مرة أخرى.', 'warning');
+                    return;
+                }
+
+                if (dbCheck.status === 'found') {
+                    currentUserProfile = dbCheck.profile;
+                    saveTabSession();
+                    completeLoginFlow();
+                    showToast(`تم تسجيل الدخول ومزامنة بياناتك (${currentUserProfile.field1})`, 'success');
+                    return;
+                }
+            } catch (err) {
+                // Offline / GitHub Pages fallback
+            }
+
+            const profileKey = `${role}_${email}`;
+            if (savedProfiles[profileKey]) {
+                const stored = savedProfiles[profileKey];
+                if (stored.password && stored.password !== password) {
+                    showToast('كلمة المرور غير صحيحة لهذا الحساب!', 'warning');
+                    return;
+                }
+                currentUserProfile = stored;
+                saveTabSession();
+                completeLoginFlow();
+                showToast(`مرحباً بعودتك، ${currentUserProfile.field1}!`, 'success');
+            } else {
+                openOnboardingModal(role, false);
+            }
+        }
+
+        function updateLoginPlaceholder(role) {
+            const emailInput = document.getElementById('login-email');
+            if (role === 'student') emailInput.placeholder = 'أدخل البريد الجامعي للطالب...';
+            else if (role === 'instructor') emailInput.placeholder = 'أدخل البريد الجامعي للدكتور...';
+            else if (role === 'admin') emailInput.placeholder = 'أدخل البريد الجامعي لإدارة القسم...';
+        }
+
+        function renderDynamicCoursesCheckboxes(preselectedCourses = []) {
+            const container = document.getElementById('dynamic-courses-container');
+            const selectedLevel = document.getElementById('onboard-select-level').value;
+            let coursesList = [];
+
+            if (currentRole === 'student') {
+                coursesList = levelCoursesCatalog[selectedLevel] || [];
+            } else if (currentRole === 'instructor') {
+                coursesList = Object.values(levelCoursesCatalog).flat();
+            }
+
+            container.innerHTML = coursesList.map(course => {
+                const isChecked = preselectedCourses.includes(course) ? 'checked' : '';
+                return `
+                    <label class="flex items-center gap-2 bg-white p-2.5 rounded-xl border border-slate-200 cursor-pointer hover:border-primary transition">
+                        <input type="checkbox" name="enrolled_courses" value="${course}" ${isChecked} class="accent-primary w-4 h-4">
+                        <span>${course}</span>
+                    </label>
+                `;
+            }).join('');
+        }
+
+        function openOnboardingModal(role, isUpdatingExisting = false) {
+            const titleEl = document.getElementById('onboarding-title');
+            const l1 = document.getElementById('onboard-label-1');
+            const i1 = document.getElementById('onboard-input-1');
+            const levelYearRow = document.getElementById('onboard-level-year-row');
+            const levelGroup = document.getElementById('onboard-level-group');
+            const yearGroup = document.getElementById('onboard-year-group');
+            const g3 = document.getElementById('onboard-group-3');
+            const l3 = document.getElementById('onboard-label-3');
+            const i3 = document.getElementById('onboard-input-3');
+            const coursesGroup = document.getElementById('onboard-courses-group');
+            const coursesLabel = document.getElementById('onboard-courses-label');
+
+            i1.value = (isUpdatingExisting && currentUserProfile) ? currentUserProfile.field1 : '';
+            i3.value = (isUpdatingExisting && currentUserProfile) ? currentUserProfile.field3 : '';
+            const existingCourses = (isUpdatingExisting && currentUserProfile && currentUserProfile.courses) ? currentUserProfile.courses : [];
+
+            if (role === 'student') {
+                titleEl.innerText = isUpdatingExisting ? 'تحديث السنة الدراسية والمقررات المسجلة' : 'تسجيل بيانات الطالب والمقررات لأول مرة';
+                l1.innerText = 'اسم الطالب بالكامل';
+                i1.placeholder = 'مثال: نورهان هاني سعيد فرج';
+                levelYearRow.classList.remove('hidden');
+                levelGroup.classList.remove('hidden');
+                yearGroup.classList.remove('hidden');
+                g3.classList.remove('hidden');
+                l3.innerText = 'رقم الجلوس';
+                i3.placeholder = 'مثال: 41205';
+                i3.required = true;
+                coursesGroup.classList.remove('hidden');
+                coursesLabel.innerText = 'اختر المقررات الدراسية المسجل بها لهذا المستوى:';
+
+                if (isUpdatingExisting && currentUserProfile && currentUserProfile.level) {
+                    const levels = ['المستوى الأول', 'المستوى الثاني', 'المستوى الثالث', 'المستوى الرابع'];
+                    const idx = levels.indexOf(currentUserProfile.level);
+                    document.getElementById('onboard-select-level').value = (idx >= 0 && idx < levels.length - 1) ? levels[idx + 1] : currentUserProfile.level;
+                }
+                renderDynamicCoursesCheckboxes(existingCourses);
+            } else if (role === 'instructor') {
+                titleEl.innerText = 'تسجيل بيانات عضو هيئة التدريس لأول مرة';
+                l1.innerText = 'الاسم واللقب العلمي';
+                i1.placeholder = 'مثال: د. محمد مسعد جاد علي';
+                levelYearRow.classList.add('hidden');
+                g3.classList.remove('hidden');
+                l3.innerText = 'القسم العلمي';
+                i3.value = i3.value || 'قسم تكنولوجيا التعليم';
+                i3.required = true;
+                coursesGroup.classList.remove('hidden');
+                coursesLabel.innerText = 'حدد المقررات التي تقوم بتدريسها عبر المستويات:';
+                renderDynamicCoursesCheckboxes(existingCourses);
+            } else {
+                titleEl.innerText = 'تسجيل بيانات إدارة القسم لأول مرة';
+                l1.innerText = 'الاسم والصفة الإدارية';
+                i1.placeholder = 'مثال: أ.د/ رئيس قسم تكنولوجيا التعليم';
+                levelYearRow.classList.add('hidden');
+                g3.classList.add('hidden');
+                i3.required = false;
+                coursesGroup.classList.add('hidden');
+            }
+            openModal('modal-onboarding');
+        }
+
+        async function saveFirstTimeProfile(e) {
+            e.preventDefault();
+            const field1 = document.getElementById('onboard-input-1').value.trim();
+            const level = document.getElementById('onboard-select-level').value;
+            const academicYear = document.getElementById('onboard-select-year').value;
+            const field3 = document.getElementById('onboard-input-3').value.trim();
+            const selectedCourses = Array.from(document.querySelectorAll('input[name="enrolled_courses"]:checked')).map(cb => cb.value);
+
+            if ((currentRole === 'student' || currentRole === 'instructor') && selectedCourses.length === 0) {
+                showToast('يرجى اختيار مقرر دراسي واحد على الأقل!', 'warning');
+                return;
+            }
+
+            const profileKey = `${currentRole}_${currentUserEmail}`;
+            currentUserProfile = { field1, level, academicYear, field3, courses: selectedCourses, password: currentUserPassword };
+            savedProfiles[profileKey] = currentUserProfile;
+            localStorage.setItem('takleefati_profiles', JSON.stringify(savedProfiles));
+
+            try {
+                const res = await fetch(`${API_URL}?action=save_profile`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        role: currentRole,
+                        email: currentUserEmail,
+                        password: currentUserPassword,
+                        field1,
+                        level,
+                        academicYear,
+                        field3,
+                        courses: selectedCourses
+                    })
+                });
+                if (!res.ok) throw new Error('API unavailable');
+                await syncFromDatabase();
+            } catch (err) {
+                // Offline fallback
+            }
+
+            saveTabSession();
+            closeModal('modal-onboarding');
+            completeLoginFlow();
+            showToast('تم حفظ بياناتك ومقرراتك بنجاح!', 'success');
         }
 
         function completeLoginFlow() {
-            document.getElementById('login-screen').classList.add('hidden');
-            document.getElementById('app-container').classList.remove('hidden');
-            document.getElementById('header-user-info').textContent = `${roleLabel(currentRole)} • ${currentUserEmail}`;
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('app-header').classList.remove('hidden');
 
-            document.getElementById('student-view').classList.add('hidden');
-            document.getElementById('instructor-view').classList.add('hidden');
-            document.getElementById('admin-view').classList.add('hidden');
+            const badgeText = document.getElementById('role-badge-text');
+            if (currentRole === 'student') {
+                badgeText.innerText = `حساب الطالب: ${currentUserProfile.field1}`;
+                document.getElementById('student-welcome-name').innerText = `أهلاً بك، ${currentUserProfile.field1}`;
+                document.getElementById('student-welcome-meta').innerText = `${currentUserProfile.level} • رقم الجلوس: ${currentUserProfile.field3} • قسم تكنولوجيا التعليم`;
+                document.getElementById('student-academic-year-badge').innerText = `العام الدراسي: ${currentUserProfile.academicYear || '2026/2027'}`;
+                const badgesContainer = document.getElementById('student-enrolled-badges');
+                badgesContainer.innerHTML = (currentUserProfile.courses || []).map(c =>
+                    `<span class="px-2.5 py-0.5 bg-lightBg text-primary border border-cyan-200 rounded-md text-[11px] font-bold"><i class="fa-solid fa-book ml-1 text-amber-500"></i>${c}</span>`
+                ).join('');
+            } else if (currentRole === 'instructor') {
+                badgeText.innerText = `حساب عضو هيئة التدريس: ${currentUserProfile.field1}`;
+                document.getElementById('instructor-welcome-name').innerText = `أهلاً بك، ${currentUserProfile.field1}`;
+                document.getElementById('instructor-welcome-meta').innerText = `${currentUserProfile.field3} • جامعة عين شمس`;
+                updateInstructorTargetCourses();
+            } else if (currentRole === 'admin') {
+                badgeText.innerText = `حساب إدارة القسم: ${currentUserProfile.field1}`;
+                document.getElementById('admin-welcome-name').innerHTML = `<i class="fa-solid fa-chart-line text-amber-500 ml-2"></i> لوحة تقارير إدارة القسم (${currentUserProfile.field1})`;
+            }
 
-            if (currentRole === 'student') document.getElementById('student-view').classList.remove('hidden');
-            else if (currentRole === 'instructor') document.getElementById('instructor-view').classList.remove('hidden');
-            else document.getElementById('admin-view').classList.remove('hidden');
-
+            switchRole(currentRole);
             renderAll();
         }
 
-        function handleLogout() {
+        function updateInstructorTargetCourses() {
+            const levelSelect = document.getElementById('new-assign-level');
+            const courseSelect = document.getElementById('new-assign-course');
+            if (!levelSelect || !courseSelect) return;
+
+            const chosenLevel = levelSelect.value;
+            const availableForLevel = levelCoursesCatalog[chosenLevel] || [];
+            courseSelect.innerHTML = availableForLevel.map(c => `<option value="${c}">${c}</option>`).join('');
+        }
+
+        function logout() {
             sessionStorage.removeItem('takleefati_session');
-            document.getElementById('app-container').classList.add('hidden');
-            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('app-header').classList.add('hidden');
+            document.getElementById('screen-student').classList.add('hidden');
+            document.getElementById('screen-instructor').classList.add('hidden');
+            document.getElementById('screen-admin').classList.add('hidden');
+            document.getElementById('notif-panel').classList.add('hidden');
+            document.getElementById('login-email').value = '';
             document.getElementById('login-password').value = '';
+            document.getElementById('screen-login').classList.remove('hidden');
+            showToast('تم تسجيل الخروج بنجاح', 'info');
+        }
+
+        function switchRole(role) {
+            currentRole = role;
+            document.getElementById('screen-student').classList.add('hidden');
+            document.getElementById('screen-instructor').classList.add('hidden');
+            document.getElementById('screen-admin').classList.add('hidden');
+            document.getElementById(`screen-${role}`).classList.remove('hidden');
+            renderAll();
         }
 
         function renderAll() {
-            renderStudentView();
-            renderInstructorView();
-            renderAdminView();
-            updateNotificationsBadge();
+            renderStudentDashboard();
+            renderInstructorTable();
+            renderNotifications();
         }
 
-        function renderStudentView() {
+        function renderStudentDashboard() {
             const grid = document.getElementById('student-assignments-grid');
-            grid.innerHTML = assignments.map(a => {
-                let statusBadge = `<span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-lg">قيد التسليم</span>`;
-                if (a.status === 'submitted') statusBadge = `<span class="bg-sky-100 text-sky-800 text-xs font-bold px-2.5 py-1 rounded-lg">تم التسليم ✓</span>`;
-                if (a.status === 'graded') statusBadge = `<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-lg">تم التصحيح ★</span>`;
+            const enrolledCourses = (currentUserProfile && currentUserProfile.courses) ? currentUserProfile.courses : [];
+            const studentLevel = (currentUserProfile && currentUserProfile.level) ? currentUserProfile.level : 'المستوى الثالث';
+
+            const filteredAssignments = assignments.filter(a => a.level === studentLevel && enrolledCourses.includes(a.course));
+
+            let pendingCount = 0;
+            let submittedCount = 0;
+
+            if (filteredAssignments.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full bg-white rounded-2xl p-8 text-center border border-slate-200">
+                        <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3"></i>
+                        <h4 class="font-extrabold text-slate-700">لا توجد تكليفات منشورة حالياً لمقرراتك (${studentLevel})</h4>
+                        <p class="text-xs text-slate-500 mt-1">عند قيام دكتور المقرر بنشر تكليف جديد لـ (${studentLevel}) سيظهر هنا فوراً.</p>
+                    </div>
+                `;
+                document.getElementById('stat-pending').innerText = 0;
+                document.getElementById('stat-submitted').innerText = 0;
+                return;
+            }
+
+            grid.innerHTML = filteredAssignments.map(a => {
+                if (a.status === 'pending') pendingCount++;
+                else submittedCount++;
+
+                let statusBadge = '';
+                let countdownBadge = '';
+                let actionBtn = '';
+
+                if (a.status === 'pending') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-solid fa-clock ml-1"></i> قيد التسليم</span>`;
+                    countdownBadge = a.daysLeft <= 1
+                        ? `<span class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-fire ml-1"></i> متبقي ${a.daysLeft} يوم (عاجل)</span>`
+                        : `<span class="text-xs font-bold text-primary bg-lightBg px-2.5 py-1 rounded-lg"><i class="fa-solid fa-hourglass-half ml-1"></i> متبقي ${a.daysLeft} أيام</span>`;
+                    actionBtn = `<button onclick="openSubmitModal(${a.id})" class="w-full py-2.5 bg-primary hover:bg-secondary text-white font-bold rounded-xl text-sm transition shadow-sm"><i class="fa-solid fa-upload ml-1"></i> رفع وتسليم التكليف</button>`;
+                } else if (a.status === 'submitted') {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800"><i class="fa-solid fa-check ml-1"></i> تم التسليم</span>`;
+                    countdownBadge = `<span class="text-xs font-bold text-slate-500"><i class="fa-solid fa-file-pdf text-rose-500 ml-1"></i> ${a.fileName}</span>`;
+                    actionBtn = `<div class="w-full py-2.5 bg-slate-100 text-slate-600 font-bold rounded-xl text-xs text-center">بانتظار تقييم الدكتور</div>`;
+                } else {
+                    statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"><i class="fa-solid fa-star ml-1"></i> تم التصحيح</span>`;
+                    countdownBadge = `<span class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-lg">الدرجة: ${a.score} / ${a.maxScore}</span>`;
+                    actionBtn = `<div class="p-2.5 bg-emerald-50/70 border border-emerald-200 rounded-xl text-xs text-emerald-900"><strong>ملاحظة الدكتور:</strong> ${a.feedback}</div>`;
+                }
 
                 return `
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between gap-4">
-                    <div>
-                        <div class="flex justify-between items-start gap-2 mb-2">
-                            <span class="text-xs font-bold text-[#186A87] bg-sky-50 px-2.5 py-1 rounded-lg">${a.course}</span>
-                            ${statusBadge}
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col justify-between hover:shadow-md transition">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="text-xs font-extrabold text-secondary bg-lightBg px-2.5 py-1 rounded-lg">${a.course}</span>
+                                ${statusBadge}
+                            </div>
+                            <h4 class="font-extrabold text-slate-800 text-base mb-1.5">${a.title}</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed mb-4">${a.desc}</p>
                         </div>
-                        <h3 class="font-black text-[#0E4D64] text-base">${a.title}</h3>
-                        <p class="text-xs text-slate-500 mt-1 leading-relaxed">${a.desc}</p>
-                        <div class="mt-3 flex items-center justify-between text-xs font-bold">
-                            <span class="${a.daysLeft <= 3 ? 'text-rose-600' : 'text-emerald-600'}">⏳ متبقي ${a.daysLeft} أيام</span>
-                            <span class="text-slate-600">الدرجة العظمى: ${a.maxScore}</span>
+                        <div class="space-y-3 pt-3 border-t border-slate-100">
+                            <div class="flex items-center justify-between">
+                                ${countdownBadge}
+                                <span class="text-xs text-slate-400 font-bold">الدرجة: ${a.maxScore}</span>
+                            </div>
+                            ${actionBtn}
                         </div>
-                        ${a.status === 'graded' ? `
-                        <div class="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs">
-                            <p class="font-black text-emerald-800">الدرجة المرصودة: ${a.score} / ${a.maxScore}</p>
-                            <p class="text-emerald-700 mt-1"><strong>ملاحظات الدكتور:</strong> ${a.feedback}</p>
-                        </div>` : ''}
                     </div>
-                    <div>
-                        ${a.status === 'pending' ? `
-                        <button onclick="openSubmitModal(${a.id}, '${a.title}')" class="w-full bg-[#0E4D64] hover:bg-[#186A87] text-white font-bold py-2.5 rounded-xl text-sm transition">
-                            رفع وتسليم التكليف
-                        </button>` : `
-                        <div class="text-center text-xs font-bold text-slate-500 bg-slate-50 py-2 rounded-xl border border-slate-200">
-                            الملف المرفوع: ${a.fileName || 'تم التسليم'}
-                        </div>`}
-                    </div>
-                </div>`;
+                `;
             }).join('');
+
+            document.getElementById('stat-pending').innerText = pendingCount;
+            document.getElementById('stat-submitted').innerText = submittedCount;
         }
 
-        function renderInstructorView() {
-            const tbody = document.getElementById('instructor-table-body');
-            tbody.innerHTML = assignments.map(a => {
-                let statusText = `<span class="text-amber-600 font-bold">لم يُسلّم بعد</span>`;
-                if (a.status === 'submitted') statusText = `<span class="text-sky-600 font-bold">جاهز للتصحيح</span>`;
-                if (a.status === 'graded') statusText = `<span class="text-emerald-600 font-bold">تم الرصد ✓</span>`;
-
-                return `
-                <tr class="hover:bg-slate-50">
-                    <td class="p-3">
-                        <div class="font-bold text-[#0E4D64]">${a.title}</div>
-                        <div class="text-xs text-slate-500">${a.course}</div>
-                    </td>
-                    <td class="p-3 font-semibold">${a.studentName}</td>
-                    <td class="p-3 text-center">${statusText}</td>
-                    <td class="p-3 text-xs font-bold text-[#186A87]">${a.fileName ? `📄 ${a.fileName}` : '—'}</td>
-                    <td class="p-3 text-center font-black">${a.score !== null ? `${a.score} / ${a.maxScore}` : `— / ${a.maxScore}`}</td>
-                    <td class="p-3 text-center">
-                        ${a.status === 'submitted' || a.status === 'graded' ? `
-                        <button onclick="openGradeModal(${a.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition">
-                            ${a.status === 'graded' ? 'تعديل الدرجة' : 'تصحيح / رصد'}
-                        </button>` : `<span class="text-xs text-slate-400">بانتظار الرفع</span>`}
-                    </td>
-                </tr>`;
-            }).join('');
+        function openSubmitModal(id) {
+            const assign = assignments.find(a => a.id === id);
+            if (!assign) return;
+            document.getElementById('submit-assign-id').value = assign.id;
+            document.getElementById('submit-course-badge').innerText = `${assign.level} • ${assign.course}`;
+            document.getElementById('submit-assign-title').innerText = assign.title;
+            document.getElementById('submit-assign-desc').innerText = assign.desc;
+            document.getElementById('selected-file-name').innerText = 'اضغط هنا لاختيار الملف من جهازك';
+            document.getElementById('file-upload-input').value = '';
+            openModal('modal-submit');
         }
 
-        function renderAdminView() {
-            const total = assignments.length;
-            const submitted = assignments.filter(a => a.status === 'submitted' || a.status === 'graded').length;
-            const rate = total > 0 ? Math.round((submitted / total) * 100) : 0;
-            document.getElementById('stat-total').textContent = total;
-            document.getElementById('stat-submitted').textContent = submitted;
-            document.getElementById('stat-rate').textContent = `${rate}%`;
+        function updateFileName(input) {
+            if (input.files && input.files[0]) {
+                document.getElementById('selected-file-name').innerText = `الملف المختار: ${input.files[0].name}`;
+            }
         }
 
-        function openSubmitModal(id, title) {
-            document.getElementById('submit-assign-id').value = id;
-            document.getElementById('submit-modal-title').textContent = title;
-            document.getElementById('modal-submit').classList.remove('hidden');
-        }
-
-        function submitAssignmentFile(e) {
+        async function submitAssignmentFile(e) {
             e.preventDefault();
             const id = parseInt(document.getElementById('submit-assign-id').value);
-            const fileInput = document.getElementById('submit-file-input');
-            const fileName = fileInput.files[0] ? fileInput.files[0].name : 'Takleef_Submission.pdf';
+            const fileInput = document.getElementById('file-upload-input');
+            const selectedFile = fileInput.files[0] || null;
+            const fileName = selectedFile ? selectedFile.name : 'Takleef_Submission.pdf';
+            const localObjectUrl = selectedFile ? URL.createObjectURL(selectedFile) : '';
+            const note = document.getElementById('student-note').value;
 
-            const assign = assignments.find(a => a.id === id);
-            if (assign) {
-                assign.status = 'submitted';
-                assign.fileName = fileName;
-                notifications.unshift({ text: `تم استلام ملف التكليف «${fileName}» لتكليف ${assign.title}.`, time: 'الآن' });
+            try {
+                const formData = new FormData();
+                formData.append('assignment_id', id);
+                formData.append('email', currentUserEmail);
+                formData.append('fileName', fileName);
+                formData.append('note', note);
+                if (selectedFile) {
+                    formData.append('file', selectedFile);
+                }
+
+                const res = await fetch(`${API_URL}?action=submit_assignment`, {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!res.ok) throw new Error('API unavailable');
+                const result = await res.json();
+                await syncFromDatabase();
+
+                const assign = assignments.find(a => a.id === id);
+                if (assign) {
+                    assign.fileUrl = result.filePath || localObjectUrl;
+                    assign.fileName = result.fileName || fileName;
+                }
+                saveSharedState();
+            } catch (err) {
+                const assign = assignments.find(a => a.id === id);
+                if (assign) {
+                    assign.status = 'submitted';
+                    assign.fileName = fileName;
+                    assign.fileUrl = localObjectUrl;
+                    if (currentUserProfile && currentUserProfile.field1) {
+                        assign.studentName = currentUserProfile.field1;
+                    }
+                    notifications.unshift({
+                        text: `تم استلام ملف التكليف «${fileName}» لتكليف ${assign.title}.`,
+                        time: 'الآن'
+                    });
+                }
+                saveSharedState();
             }
-            persistLocalState();
+
             closeModal('modal-submit');
             renderAll();
             showToast('تم رفع وتسليم التكليف بنجاح!', 'success');
         }
 
+        function openStudentFile(assignId) {
+            const assign = assignments.find(a => a.id === assignId);
+            if (!assign || !assign.fileName) {
+                showToast('لا يوجد ملف مرفق لهذا التسليم بعد.', 'warning');
+                return;
+            }
+
+            const targetUrl = assign.fileUrl || assign.file_path || `uploads/${assign.fileName}`;
+            if (targetUrl) {
+                window.open(targetUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                showToast('تعذر العثور على مسار الملف؛ يُرجى إعادة رفع الملف من حساب الطالب.', 'warning');
+            }
+        }
+
+        function renderInstructorTable() {
+            const tbody = document.getElementById('instructor-submissions-body');
+            tbody.innerHTML = assignments.map(a => {
+                let statusHtml = '';
+                let fileHtml = a.fileName
+                    ? `<button type="button" onclick="openStudentFile(${a.id})" class="inline-flex items-center gap-1.5 text-primary hover:text-secondary underline font-bold bg-lightBg hover:bg-cyan-100 px-3 py-1.5 rounded-lg text-xs transition cursor-pointer" title="اضغط لفتح الملف"><i class="fa-solid fa-file-arrow-down text-rose-500"></i> ${a.fileName}</button>`
+                    : `<span class="text-xs text-slate-400">لم يُرفع بعد</span>`;
+
+                let scoreHtml = a.score !== null
+                    ? `<span class="font-extrabold text-emerald-600">${a.score} / ${a.maxScore}</span>`
+                    : `<span class="text-xs text-slate-400">-- / ${a.maxScore}</span>`;
+
+                let btnHtml = '';
+                if (a.status === 'pending') {
+                    statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">بانتظار الطالب</span>`;
+                    btnHtml = `<span class="text-xs text-slate-400">لا يوجد ملف</span>`;
+                } else if (a.status === 'submitted') {
+                    statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800">جاهز للتصحيح</span>`;
+                    btnHtml = `<button onclick="openGradeModal(${a.id})" class="px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-xs shadow-sm transition"><i class="fa-solid fa-pen ml-1"></i> تصحيح / رصد</button>`;
+                } else {
+                    statusHtml = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">تم الرصد</span>`;
+                    btnHtml = `<button onclick="openGradeModal(${a.id})" class="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs transition">تعديل الدرجة</button>`;
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3.5 px-4 font-bold text-slate-800">${a.studentName}</td>
+                        <td class="py-3.5 px-4">
+                            <span class="block font-bold text-primary text-xs sm:text-sm">${a.title}</span>
+                            <span class="text-xs text-slate-500">${a.level} • ${a.course}</span>
+                        </td>
+                        <td class="py-3.5 px-4">${fileHtml}</td>
+                        <td class="py-3.5 px-4">${statusHtml}</td>
+                        <td class="py-3.5 px-4">${scoreHtml}</td>
+                        <td class="py-3.5 px-4 text-center">${btnHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function createNewAssignment(e) {
+            e.preventDefault();
+            const level = document.getElementById('new-assign-level').value;
+            const course = document.getElementById('new-assign-course').value;
+            const title = document.getElementById('new-assign-title').value;
+            const desc = document.getElementById('new-assign-desc').value;
+            const daysLeft = parseInt(document.getElementById('new-assign-days').value);
+            const maxScore = parseInt(document.getElementById('new-assign-max').value);
+
+            try {
+                const res = await fetch(`${API_URL}?action=create_assignment`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ level, course, title, desc, daysLeft, maxScore })
+                });
+                if (!res.ok) throw new Error('API unavailable');
+                await syncFromDatabase();
+            } catch (err) {
+                assignments.unshift({
+                    id: Date.now(),
+                    level,
+                    course,
+                    title,
+                    desc,
+                    daysLeft,
+                    maxScore,
+                    status: 'pending',
+                    studentName: `طالب مسجل (${level})`,
+                    fileName: '',
+                    score: null,
+                    feedback: ''
+                });
+                notifications.unshift({
+                    text: `تم نشر تكليف جديد «${title}» في مقرر ${course}.`,
+                    time: 'الآن'
+                });
+                saveSharedState();
+            }
+
+            e.target.reset();
+            closeModal('modal-new-assignment');
+            renderAll();
+            showToast(`تم نشر التكليف وحفظه لطلاب (${level}) في مقرر «${course}»!`, 'success');
+        }
+
         function openGradeModal(id) {
             const assign = assignments.find(a => a.id === id);
             if (!assign) return;
-            document.getElementById('grade-assign-id').value = id;
-            document.getElementById('grade-modal-title').textContent = `${assign.title} — ${assign.studentName}`;
-            document.getElementById('grade-max-label').textContent = `(من ${assign.maxScore})`;
+            document.getElementById('grade-assign-id').value = assign.id;
+            document.getElementById('grade-student-name').innerText = `الطالب: ${assign.studentName}`;
+            document.getElementById('grade-file-info').innerText = `الملف المرفوع: ${assign.fileName} (${assign.course})`;
+            document.getElementById('grade-max-score').innerText = assign.maxScore;
             document.getElementById('grade-score-input').max = assign.maxScore;
-            document.getElementById('grade-score-input').value = assign.score !== null ? assign.score : '';
+            document.getElementById('grade-score-input').value = assign.score !== null ? assign.score : assign.maxScore;
             document.getElementById('grade-feedback-input').value = assign.feedback || '';
-            document.getElementById('modal-grade').classList.remove('hidden');
+            openModal('modal-grade');
         }
 
-        function saveGrade(e) {
+        async function saveGrade(e) {
             e.preventDefault();
             const id = parseInt(document.getElementById('grade-assign-id').value);
             const score = parseFloat(document.getElementById('grade-score-input').value);
-            const feedback = document.getElementById('grade-feedback-input').value.trim();
+            const feedback = document.getElementById('grade-feedback-input').value;
 
-            const assign = assignments.find(a => a.id === id);
-            if (assign) {
-                assign.status = 'graded';
-                assign.score = score;
-                assign.feedback = feedback;
-                notifications.unshift({
-                    text: `تم رصد درجة (${score} / ${assign.maxScore}) لتكليف «${assign.title}» وإضافة ملاحظات الدكتور.`,
-                    time: 'الآن'
+            try {
+                const res = await fetch(`${API_URL}?action=save_grade`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ assignment_id: id, score, feedback })
                 });
+                if (!res.ok) throw new Error('API unavailable');
+                await syncFromDatabase();
+            } catch (err) {
+                const assign = assignments.find(a => a.id === id);
+                if (assign) {
+                    assign.status = 'graded';
+                    assign.score = score;
+                    assign.feedback = feedback;
+                    notifications.unshift({
+                        text: `تم رصد درجة (${score} / ${assign.maxScore}) لتكليف «${assign.title}» وملاحظات الدكتور: ${feedback}`,
+                        time: 'الآن'
+                    });
+                }
+                saveSharedState();
             }
-            persistLocalState();
+
             closeModal('modal-grade');
             renderAll();
-            showToast('تم حفظ الدرجة وإرسال التغذية الراجعة للطالب بنجاح!', 'success');
+            showToast('تم حفظ الدرجة وإرسال إشعار للطالب بنجاح!', 'success');
         }
 
-        function openCreateAssignmentModal() {
-            document.getElementById('modal-create').classList.remove('hidden');
+        function exportReport() {
+            showToast('جاري تجهيز وتصدير التقرير الإحصائي بصيغة PDF...', 'success');
+            setTimeout(() => window.print(), 600);
         }
 
-        function createAssignment(e) {
-            e.preventDefault();
-            const newId = assignments.length > 0 ? Math.max(...assignments.map(a => a.id)) + 1 : 1;
-            const course = document.getElementById('create-course').value.trim();
-            const title = document.getElementById('create-title').value.trim();
-            const desc = document.getElementById('create-desc').value.trim();
-            const maxScore = parseFloat(document.getElementById('create-max').value);
-            const daysLeft = parseInt(document.getElementById('create-days').value);
-
-            assignments.unshift({
-                id: newId,
-                level: 'المستوى الثالث',
-                course, title, desc, daysLeft, maxScore,
-                status: 'pending',
-                studentName: 'نورهان هاني سعيد فرج',
-                fileName: '', score: null, feedback: ''
-            });
-            notifications.unshift({ text: `تم نشر تكليف جديد «${title}» في مقرر ${course}.`, time: 'الآن' });
-            persistLocalState();
-            closeModal('modal-create');
-            renderAll();
-            showToast('تم نشر التكليف وإرسال إشعار للطلاب!', 'success');
-        }
-
-        function openNotificationsModal() {
-            const list = document.getElementById('notifs-list');
+        function renderNotifications() {
+            document.getElementById('notif-badge').innerText = notifications.length;
+            const list = document.getElementById('notif-list');
             list.innerHTML = notifications.map(n => `
-                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-                    <p class="font-bold text-slate-800">${n.text}</p>
-                    <p class="text-slate-400 mt-1">${n.time}</p>
-                </div>`).join('');
-            document.getElementById('modal-notifs').classList.remove('hidden');
+                <div class="p-3 hover:bg-slate-50 rounded-xl transition">
+                    <p class="text-xs font-bold text-slate-800 leading-relaxed">${n.text}</p>
+                    <span class="text-[10px] text-slate-400 mt-1 block"><i class="fa-regular fa-clock ml-1"></i> ${n.time}</span>
+                </div>
+            `).join('');
         }
 
-        function updateNotificationsBadge() {
-            const badge = document.getElementById('notif-badge');
-            if (notifications.length > 0) {
-                badge.textContent = notifications.length;
-                badge.classList.remove('hidden');
-            }
+        function toggleNotifications() {
+            document.getElementById('notif-panel').classList.toggle('hidden');
         }
 
-        function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-primary text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center justify-between gap-3 fade-in pointer-events-auto`;
+            toast.innerHTML = `<span>${message}</span><i class="fa-solid fa-circle-check"></i>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3500);
         }
 
-        // Real-time sync across tabs
-        window.addEventListener('storage', (e) => {
-            if (e.key === 'takleefati_assignments' && e.newValue) {
-                assignments = JSON.parse(e.newValue);
-                renderAll();
-            }
-            if (e.key === 'takleefati_notifications' && e.newValue) {
-                notifications = JSON.parse(e.newValue);
-                updateNotificationsBadge();
-            }
-            if (e.key === 'takleefati_users' && e.newValue) {
-                usersDB = JSON.parse(e.newValue);
-            }
-        });
+        function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
-        // Restore session on refresh
         window.addEventListener('DOMContentLoaded', () => {
-            const activeSession = sessionStorage.getItem('takleefati_session');
-            if (activeSession) {
-                try {
-                    const sessionData = JSON.parse(activeSession);
-                    if (sessionData && sessionData.role && sessionData.profile) {
-                        currentRole = sessionData.role;
-                        currentUserEmail = sessionData.email;
-                        currentUserProfile = sessionData.profile;
-                        completeLoginFlow();
-                    }
-                } catch (err) {
-                    sessionStorage.removeItem('takleefati_session');
-                }
-            }
+            loadSharedState();
+            updateInstructorTargetCourses();
+            restoreTabSession();
+            syncFromDatabase();
         });
     </script>
 </body>
