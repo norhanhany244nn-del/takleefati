@@ -159,6 +159,9 @@
                 <button onclick="openOnboardingModal('student', true)" class="px-4 py-3 bg-lightBg hover:bg-cyan-100 text-primary border border-cyan-200 font-extrabold rounded-2xl text-xs transition flex items-center gap-2">
                     <i class="fa-solid fa-calendar-plus"></i> تحديث السنة والمقررات
                 </button>
+                <button onclick="openStudentProfileModal()" class="px-4 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-extrabold rounded-2xl text-xs transition flex items-center gap-2">
+                    <i class="fa-solid fa-user-circle text-primary text-sm"></i> الملف الشخصي (البروفايل)
+                </button>
             </div>
         </div>
 
@@ -237,7 +240,77 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- MODAL: FIRST-TIME PROFILE / YEAR & COURSES ONBOARDING                 -->
+    <!-- MODAL: STUDENT PROFILE & CHANGE PASSWORD                              -->
+    <!-- ===================================================================== -->
+    <div id="modal-change-password" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden fade-in max-h-[90vh] flex flex-col">
+            <div class="bg-primary text-white px-6 py-4 flex justify-between items-center">
+                <h3 class="font-extrabold text-base"><i class="fa-solid fa-user-circle text-amber-400 ml-2"></i> الملف الشخصي للطالب (البروفايل)</h3>
+                <button onclick="closeModal('modal-change-password')" class="text-white/80 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-5 overflow-y-auto">
+                <!-- Student Info Card inside Profile -->
+                <div class="bg-lightBg rounded-2xl p-4 border border-cyan-200 space-y-2 text-xs sm:text-sm">
+                    <div class="flex items-center gap-3 pb-2 border-b border-cyan-200/70">
+                        <div class="w-11 h-11 rounded-full bg-primary text-amber-300 flex items-center justify-center text-lg font-extrabold shrink-0">
+                            <i class="fa-solid fa-user-graduate"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h4 id="profile-modal-name" class="font-extrabold text-primary text-sm sm:text-base truncate">-</h4>
+                            <p id="profile-modal-email" class="text-xs text-slate-600 truncate" dir="ltr">-</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+                        <div class="bg-white/80 rounded-xl p-2 border border-cyan-100">
+                            <span class="text-slate-400 block text-[10px]">المستوى الدراسي</span>
+                            <strong id="profile-modal-level" class="text-slate-700">-</strong>
+                        </div>
+                        <div class="bg-white/80 rounded-xl p-2 border border-cyan-100">
+                            <span class="text-slate-400 block text-[10px]">العام الدراسي</span>
+                            <strong id="profile-modal-year" class="text-slate-700">-</strong>
+                        </div>
+                        <div class="bg-white/80 rounded-xl p-2 border border-cyan-100 col-span-2">
+                            <span class="text-slate-400 block text-[10px]">رقم الجلوس</span>
+                            <strong id="profile-modal-seat" class="text-slate-700">-</strong>
+                        </div>
+                    </div>
+                    <div class="pt-1">
+                        <span class="text-slate-500 text-[11px] font-bold block mb-1">المقررات المسجلة:</span>
+                        <div id="profile-modal-courses" class="flex flex-wrap gap-1"></div>
+                    </div>
+                </div>
+
+                <!-- Change Password Section inside Profile -->
+                <div class="border-t border-slate-200 pt-4">
+                    <h4 class="font-extrabold text-slate-800 text-sm mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-key text-amber-500"></i> الأمان وتغيير كلمة المرور
+                    </h4>
+                    <form onsubmit="handleChangePassword(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الحالية</label>
+                            <input type="password" id="current-password-input" required placeholder="أدخل كلمة المرور الحالية..." class="w-full p-2.5 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">كلمة المرور الجديدة</label>
+                                <input type="password" id="new-password-input" required minlength="3" placeholder="كلمة المرور الجديدة..." class="w-full p-2.5 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">تأكيد كلمة المرور</label>
+                                <input type="password" id="confirm-password-input" required minlength="3" placeholder="أعد كتابتها..." class="w-full p-2.5 rounded-xl border border-slate-300 focus:border-primary outline-none text-sm">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 bg-primary hover:bg-secondary text-white font-extrabold rounded-xl text-sm shadow-md transition">
+                            <i class="fa-solid fa-floppy-disk ml-1"></i> حفظ كلمة المرور الجديدة
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL: FIRST-TIME PROFILE / YEAR & COURSES ONBOARDING                -->
     <!-- ===================================================================== -->
     <div id="modal-onboarding" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden fade-in max-h-[90vh] flex flex-col">
@@ -682,8 +755,9 @@
 
                 if (isUpdatingExisting && currentUserProfile && currentUserProfile.level) {
                     const levels = ['المستوى الأول', 'المستوى الثاني', 'المستوى الثالث', 'المستوى الرابع'];
-                    const idx = levels.indexOf(currentUserProfile.level);
-                    document.getElementById('onboard-select-level').value = (idx >= 0 && idx < levels.length - 1) ? levels[idx + 1] : currentUserProfile.level;
+                    if (levels.includes(currentUserProfile.level)) {
+                        document.getElementById('onboard-select-level').value = currentUserProfile.level;
+                    }
                 }
                 renderDynamicCoursesCheckboxes(existingCourses);
             } else if (role === 'instructor') {
@@ -756,27 +830,35 @@
         }
 
         function completeLoginFlow() {
-            document.getElementById('screen-login').classList.add('hidden');
-            document.getElementById('app-header').classList.remove('hidden');
+            document.getElementById('screen-login')?.classList.add('hidden');
+            document.getElementById('app-header')?.classList.remove('hidden');
 
             const badgeText = document.getElementById('role-badge-text');
             if (currentRole === 'student') {
-                badgeText.innerText = `حساب الطالب: ${currentUserProfile.field1}`;
-                document.getElementById('student-welcome-name').innerText = `أهلاً بك، ${currentUserProfile.field1}`;
-                document.getElementById('student-welcome-meta').innerText = `${currentUserProfile.level} • رقم الجلوس: ${currentUserProfile.field3} • قسم تكنولوجيا التعليم`;
-                document.getElementById('student-academic-year-badge').innerText = `العام الدراسي: ${currentUserProfile.academicYear || '2026/2027'}`;
+                if (badgeText) badgeText.innerText = `حساب الطالب: ${currentUserProfile.field1}`;
+                const sName = document.getElementById('student-welcome-name');
+                if (sName) sName.innerText = `أهلاً بك، ${currentUserProfile.field1}`;
+                const sMeta = document.getElementById('student-welcome-meta');
+                if (sMeta) sMeta.innerText = `${currentUserProfile.level} • رقم الجلوس: ${currentUserProfile.field3} • قسم تكنولوجيا التعليم`;
+                const sYear = document.getElementById('student-academic-year-badge');
+                if (sYear) sYear.innerText = `العام الدراسي: ${currentUserProfile.academicYear || '2026/2027'}`;
                 const badgesContainer = document.getElementById('student-enrolled-badges');
-                badgesContainer.innerHTML = (currentUserProfile.courses || []).map(c =>
-                    `<span class="px-2.5 py-0.5 bg-lightBg text-primary border border-cyan-200 rounded-md text-[11px] font-bold"><i class="fa-solid fa-book ml-1 text-amber-500"></i>${c}</span>`
-                ).join('');
+                if (badgesContainer) {
+                    badgesContainer.innerHTML = (currentUserProfile.courses || []).map(c =>
+                        `<span class="px-2.5 py-0.5 bg-lightBg text-primary border border-cyan-200 rounded-md text-[11px] font-bold"><i class="fa-solid fa-book ml-1 text-amber-500"></i>${c}</span>`
+                    ).join('');
+                }
             } else if (currentRole === 'instructor') {
-                badgeText.innerText = `حساب عضو هيئة التدريس: ${currentUserProfile.field1}`;
-                document.getElementById('instructor-welcome-name').innerText = `أهلاً بك، ${currentUserProfile.field1}`;
-                document.getElementById('instructor-welcome-meta').innerText = `${currentUserProfile.field3} • جامعة عين شمس`;
+                if (badgeText) badgeText.innerText = `حساب عضو هيئة التدريس: ${currentUserProfile.field1}`;
+                const iName = document.getElementById('instructor-welcome-name');
+                if (iName) iName.innerText = `أهلاً بك، ${currentUserProfile.field1}`;
+                const iMeta = document.getElementById('instructor-welcome-meta');
+                if (iMeta) iMeta.innerText = `${currentUserProfile.field3} • جامعة عين شمس`;
                 updateInstructorTargetCourses();
             } else if (currentRole === 'admin') {
-                badgeText.innerText = `حساب إدارة القسم: ${currentUserProfile.field1}`;
-                document.getElementById('admin-welcome-name').innerHTML = `<i class="fa-solid fa-chart-line text-amber-500 ml-2"></i> لوحة تقارير إدارة القسم (${currentUserProfile.field1})`;
+                if (badgeText) badgeText.innerText = `حساب إدارة القسم: ${currentUserProfile.field1}`;
+                const aName = document.getElementById('admin-welcome-name');
+                if (aName) aName.innerHTML = `<i class="fa-solid fa-chart-line text-amber-500 ml-2"></i> لوحة تقارير إدارة القسم (${currentUserProfile.field1})`;
             }
 
             switchRole(currentRole);
@@ -808,10 +890,10 @@
 
         function switchRole(role) {
             currentRole = role;
-            document.getElementById('screen-student').classList.add('hidden');
-            document.getElementById('screen-instructor').classList.add('hidden');
-            document.getElementById('screen-admin').classList.add('hidden');
-            document.getElementById(`screen-${role}`).classList.remove('hidden');
+            ['screen-student', 'screen-instructor', 'screen-admin'].forEach(id => {
+                document.getElementById(id)?.classList.add('hidden');
+            });
+            document.getElementById(`screen-${role}`)?.classList.remove('hidden');
             renderAll();
         }
 
@@ -989,6 +1071,7 @@
 
         function renderInstructorTable() {
             const tbody = document.getElementById('instructor-submissions-body');
+            if (!tbody) return;
             tbody.innerHTML = assignments.map(a => {
                 let statusHtml = '';
                 let fileHtml = a.fileName
@@ -1154,6 +1237,74 @@
 
         function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
         function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+        // فتح نافذة الملف الشخصي (البروفايل) وتعبئة بيانات الطالب
+        function openStudentProfileModal() {
+            if (currentUserProfile) {
+                document.getElementById('profile-modal-name').innerText = currentUserProfile.field1 || '-';
+                document.getElementById('profile-modal-email').innerText = currentUserEmail || '-';
+                document.getElementById('profile-modal-level').innerText = currentUserProfile.level || '-';
+                document.getElementById('profile-modal-year').innerText = currentUserProfile.academicYear || '2026/2027';
+                document.getElementById('profile-modal-seat').innerText = currentUserProfile.field3 || '-';
+                const coursesEl = document.getElementById('profile-modal-courses');
+                coursesEl.innerHTML = (currentUserProfile.courses || []).map(c =>
+                    `<span class="px-2 py-0.5 bg-white text-primary border border-cyan-200 rounded-md text-[10px] font-bold">${c}</span>`
+                ).join('');
+            }
+            document.getElementById('current-password-input').value = '';
+            document.getElementById('new-password-input').value = '';
+            document.getElementById('confirm-password-input').value = '';
+            openModal('modal-change-password');
+        }
+
+        // معالجة وحفظ كلمة المرور الجديدة للطالب
+        async function handleChangePassword(e) {
+            e.preventDefault();
+            const currentPass = document.getElementById('current-password-input').value.trim();
+            const newPass = document.getElementById('new-password-input').value.trim();
+            const confirmPass = document.getElementById('confirm-password-input').value.trim();
+
+            const profileKey = `${currentRole}_${currentUserEmail}`;
+            const storedProfile = savedProfiles[profileKey] || currentUserProfile;
+
+            if (storedProfile && storedProfile.password && storedProfile.password !== currentPass) {
+                showToast('كلمة المرور الحالية غير صحيحة!', 'warning');
+                return;
+            }
+
+            if (newPass !== confirmPass) {
+                showToast('كلمة المرور الجديدة وتأكيدها غير متطابقتين!', 'warning');
+                return;
+            }
+
+            // تحديث كلمة المرور في الذاكرة و localStorage و sessionStorage
+            currentUserPassword = newPass;
+            if (currentUserProfile) currentUserProfile.password = newPass;
+            if (storedProfile) {
+                storedProfile.password = newPass;
+                savedProfiles[profileKey] = storedProfile;
+                localStorage.setItem('takleefati_profiles', JSON.stringify(savedProfiles));
+            }
+            saveTabSession();
+
+            try {
+                await fetch(`${API_URL}?action=change_password`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        role: currentRole,
+                        email: currentUserEmail,
+                        old_password: currentPass,
+                        new_password: newPass
+                    })
+                });
+            } catch (err) {
+                // Offline / GitHub Pages fallback (تم الحفظ في localStorage بالفعل)
+            }
+
+            closeModal('modal-change-password');
+            showToast('تم تغيير كلمة المرور بنجاح!', 'success');
+        }
 
         window.addEventListener('DOMContentLoaded', () => {
             loadSharedState();
