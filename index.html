@@ -703,11 +703,6 @@
             showToast('تم حفظ بياناتك وكلمة المرور بنجاح!', 'success');
         }
 
-            closeModal('modal-onboarding');
-            completeLoginFlow();
-            showToast('تم حفظ بياناتك ومقرراتك في قاعدة البيانات بنجاح!', 'success');
-        }
-
         function completeLoginFlow() {
             document.getElementById('screen-login').classList.add('hidden');
             document.getElementById('app-header').classList.remove('hidden');
