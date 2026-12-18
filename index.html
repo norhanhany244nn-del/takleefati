@@ -431,7 +431,7 @@
             'المستوى الرابع': ['إدارة المشروعات التعليمية الإلكترونية', 'الذكاء الاصطناعي في التعليم', 'نظم إدارة التعلم (LMS)']
         };
 
-        let assignments = [
+        const defaultAssignments = [
             {
                 id: 1,
                 level: 'المستوى الثالث',
@@ -464,9 +464,34 @@
             }
         ];
 
-        let notifications = [
+        const defaultNotifications = [
             { text: 'مرحباً بك في نظام «تكليفاتي» لإدارة التكليفات الجامعية.', time: 'الآن' }
         ];
+
+        // تحميل البيانات المشتركة من localStorage حتى تتزامن بين جميع التبويبات
+        let assignments = JSON.parse(localStorage.getItem('takleefati_assignments') || 'null') || defaultAssignments;
+        let notifications = JSON.parse(localStorage.getItem('takleefati_notifications') || 'null') || defaultNotifications;
+
+        // دالة حفظ البيانات المشتركة ومزامنتها فورياً مع باقي التبويبات
+        function persistLocalState() {
+            localStorage.setItem('takleefati_assignments', JSON.stringify(assignments));
+            localStorage.setItem('takleefati_notifications', JSON.stringify(notifications));
+        }
+
+        // تحديث الشاشة تلقائياً فور حدوث أي تعديل في تبويبة أخرى (طالب / دكتور / إدارة قسم)
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'takleefati_assignments' && e.newValue) {
+                assignments = JSON.parse(e.newValue);
+                renderAll();
+            }
+            if (e.key === 'takleefati_notifications' && e.newValue) {
+                notifications = JSON.parse(e.newValue);
+                renderNotifications();
+            }
+            if (e.key === 'takleefati_profiles' && e.newValue) {
+                savedProfiles = JSON.parse(e.newValue);
+            }
+        });
 
         // Sync Live Data from MySQL Database via api.php
         async function syncFromDatabase() {
@@ -478,6 +503,7 @@
                     if (data.notifications && data.notifications.length > 0) {
                         notifications = data.notifications;
                     }
+                    persistLocalState();
                     renderAll();
                 }
             } catch (err) {
@@ -898,9 +924,14 @@
                     if (currentUserProfile && currentUserProfile.field1) {
                         assign.studentName = currentUserProfile.field1;
                     }
+                    notifications.unshift({
+                        text: `قام الطالب (${assign.studentName}) بتسليم ملف «${fileName}» لتكليف: ${assign.title}.`,
+                        time: 'الآن'
+                    });
                 }
             }
 
+            persistLocalState();
             closeModal('modal-submit');
             renderAll();
             showToast('تم رفع وتسليم التكليف بنجاح!', 'success');
@@ -992,8 +1023,13 @@
                     score: null,
                     feedback: ''
                 });
+                notifications.unshift({
+                    text: `تم نشر تكليف جديد «${title}» في مقرر ${course} لطلاب (${level}).`,
+                    time: 'الآن'
+                });
             }
 
+            persistLocalState();
             e.target.reset();
             closeModal('modal-new-assignment');
             renderAll();
@@ -1032,9 +1068,14 @@
                     assign.status = 'graded';
                     assign.score = score;
                     assign.feedback = feedback;
+                    notifications.unshift({
+                        text: `تم رصد درجة (${score} / ${assign.maxScore}) لتكليف «${assign.title}» وإضافة ملاحظات الدكتور.`,
+                        time: 'الآن'
+                    });
                 }
             }
 
+            persistLocalState();
             closeModal('modal-grade');
             renderAll();
             showToast('تم حفظ الدرجة وإرسال إشعار للطالب بنجاح!', 'success');
