@@ -845,20 +845,24 @@
             }
 
             grid.innerHTML = filteredAssignments.map(a => {
-                if (a.status === 'pending') pendingCount++;
+                // إظهار حالة التسليم والدرجة فقط للطالب صاحب الإيميل الذي قام بالتسليم
+                const isOwnSubmission = a.submittedByEmail && a.submittedByEmail === currentUserEmail;
+                const displayStatus = isOwnSubmission ? a.status : 'pending';
+
+                if (displayStatus === 'pending') pendingCount++;
                 else submittedCount++;
 
                 let statusBadge = '';
                 let countdownBadge = '';
                 let actionBtn = '';
 
-                if (a.status === 'pending') {
+                if (displayStatus === 'pending') {
                     statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-solid fa-clock ml-1"></i> قيد التسليم</span>`;
                     countdownBadge = a.daysLeft <= 1
                         ? `<span class="text-xs font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-fire ml-1"></i> متبقي ${a.daysLeft} يوم (عاجل)</span>`
                         : `<span class="text-xs font-bold text-primary bg-lightBg px-2.5 py-1 rounded-lg"><i class="fa-solid fa-hourglass-half ml-1"></i> متبقي ${a.daysLeft} أيام</span>`;
                     actionBtn = `<button onclick="openSubmitModal(${a.id})" class="w-full py-2.5 bg-primary hover:bg-secondary text-white font-bold rounded-xl text-sm transition shadow-sm"><i class="fa-solid fa-upload ml-1"></i> رفع وتسليم التكليف</button>`;
-                } else if (a.status === 'submitted') {
+                } else if (displayStatus === 'submitted') {
                     statusBadge = `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-cyan-100 text-cyan-800"><i class="fa-solid fa-check ml-1"></i> تم التسليم</span>`;
                     countdownBadge = `<span class="text-xs font-bold text-slate-500"><i class="fa-solid fa-file-pdf text-rose-500 ml-1"></i> ${a.fileName}</span>`;
                     actionBtn = `<div class="w-full py-2.5 bg-slate-100 text-slate-600 font-bold rounded-xl text-xs text-center">بانتظار تقييم الدكتور</div>`;
@@ -942,6 +946,7 @@
                 if (assign) {
                     assign.fileUrl = result.filePath || localObjectUrl;
                     assign.fileName = result.fileName || fileName;
+                    assign.submittedByEmail = currentUserEmail;
                 }
                 saveSharedState();
             } catch (err) {
@@ -950,6 +955,7 @@
                     assign.status = 'submitted';
                     assign.fileName = fileName;
                     assign.fileUrl = localObjectUrl;
+                    assign.submittedByEmail = currentUserEmail;
                     if (currentUserProfile && currentUserProfile.field1) {
                         assign.studentName = currentUserProfile.field1;
                     }
